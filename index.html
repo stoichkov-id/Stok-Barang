@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tb_stok — Google Sheets Database</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2331;
+    --border: #30363d; --accent: #00d4aa; --red: #ff6b6b;
+    --yellow: #ffd166; --blue: #64b4ff; --text: #e6edf3; --muted: #8b949e;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; }
+
+  header {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:16px 24px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:100;
+  }
+  .logo { display:flex; align-items:center; gap:12px; }
+  .logo-icon { width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px; }
+  .logo-text { font-size:18px;font-weight:800;letter-spacing:-.5px; }
+  .logo-sub  { font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted); }
+
+  .gs-badge {
+    background:rgba(0,212,170,.12); border:1px solid var(--accent);
+    color:var(--accent); border-radius:20px; padding:6px 14px;
+    font-family:'IBM Plex Mono',monospace; font-size:12px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .dot { width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  /* Config banner */
+  #config-banner {
+    background: rgba(255,209,102,.08); border:1px solid var(--yellow);
+    border-radius:10px; padding:16px 20px; margin:20px 24px;
+    display:flex; align-items:center; gap:12px;
+  }
+  #config-banner.hidden { display:none; }
+  .banner-text { flex:1; font-size:13px; color:var(--yellow); }
+  .banner-text strong { display:block; margin-bottom:4px; font-size:14px; }
+  #url-input {
+    flex:2; background:var(--bg); border:1px solid var(--yellow);
+    border-radius:8px; padding:9px 12px; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:12px; outline:none;
+  }
+  #url-input:focus { border-color:var(--accent); }
+
+  .container { padding:20px 24px; max-width:1400px; margin:0 auto; }
+
+  .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px; }
+  .card { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden; }
+  .card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px; }
+  .card-teal::before{background:var(--accent)} .card-red::before{background:var(--red)}
+  .card-yellow::before{background:var(--yellow)} .card-blue::before{background:var(--blue)}
+  .card-label { font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px; }
+  .card-value { font-size:24px;font-weight:800;font-family:'IBM Plex Mono',monospace; }
+  .card-value.teal{color:var(--accent)} .card-value.red{color:var(--red)}
+  .card-value.yellow{color:var(--yellow)} .card-value.blue{color:var(--blue)}
+  .card-sub { font-size:11px;color:var(--muted);margin-top:4px;font-family:'IBM Plex Mono',monospace; }
+
+  .toolbar { display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center; }
+  .search-wrap { flex:1;min-width:200px;position:relative; }
+  .search-wrap input { width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px 10px 38px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;transition:border-color .2s; }
+  .search-wrap input:focus{border-color:var(--accent)}
+  .search-icon { position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none; }
+  select.filter { background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;cursor:pointer; }
+  select.filter:focus{border-color:var(--accent)}
+
+  .btn { padding:10px 16px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:flex;align-items:center;gap:6px; }
+  .btn-primary{background:var(--accent);color:#0d1117} .btn-primary:hover{background:#00f0c0;transform:translateY(-1px)}
+  .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)} .btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-danger{background:var(--red);color:#fff} .btn-danger:hover{background:#ff4444}
+  .btn-sm{padding:5px 10px;font-size:12px;border-radius:5px}
+
+  .table-wrap { background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden; }
+  table { width:100%;border-collapse:collapse; }
+  thead tr { background:var(--surface2);border-bottom:2px solid var(--border); }
+  th { padding:12px 14px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s; }
+  th:hover{color:var(--accent)} th.sorted{color:var(--accent)}
+  tbody tr { border-bottom:1px solid var(--border);transition:background .15s;animation:rowIn .25s ease both; }
+  tbody tr:last-child{border-bottom:none} tbody tr:hover{background:rgba(0,212,170,.04)}
+  @keyframes rowIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+  td { padding:11px 14px;font-size:13px;vertical-align:middle; }
+  td.mono{font-family:'IBM Plex Mono',monospace;font-size:12px}
+  td.right{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
+  td.center{text-align:center}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;font-family:'IBM Plex Mono',monospace;}
+  .badge-sembako{background:rgba(0,212,170,.15);color:#00d4aa}
+  .badge-mie{background:rgba(255,209,102,.15);color:#ffd166}
+  .badge-kebersihan{background:rgba(100,180,255,.15);color:#64b4ff}
+  .badge-minuman{background:rgba(200,100,255,.15);color:#c864ff}
+  .badge-lainnya{background:rgba(140,140,140,.15);color:#8c8c8c}
+
+  .stok-bar{display:flex;align-items:center;gap:8px}
+  .bar-track{flex:1;height:5px;background:var(--border);border-radius:3px;min-width:50px}
+  .bar-fill{height:100%;border-radius:3px;transition:width .4s}
+  .bar-ok{background:var(--accent)} .bar-warn{background:var(--yellow)} .bar-low{background:var(--red)}
+  .stok-num{font-family:'IBM Plex Mono',monospace;font-size:12px;min-width:32px;text-align:right}
+  .actions{display:flex;gap:6px;justify-content:center}
+
+  /* Loading skeleton */
+  .skeleton { background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:4px;height:14px; }
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  /* Modal */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:560px;padding:28px;animation:modalIn .2s ease;max-height:90vh;overflow-y:auto}
+  @keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:none}}
+  .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+  .modal-title{font-size:18px;font-weight:800}
+  .modal-close{width:32px;height:32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .15s}
+  .modal-close:hover{border-color:var(--red);color:var(--red)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-group{display:flex;flex-direction:column;gap:6px}
+  .form-group.full{grid-column:1/-1}
+  label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;transition:border-color .2s;width:100%}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:60px}
+  .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty-icon{font-size:48px;margin-bottom:12px}
+
+  #confirm-bg{z-index:300}
+
+  #toast{position:fixed;bottom:24px;right:24px;background:var(--accent);color:#0d1117;padding:12px 20px;border-radius:8px;font-weight:700;font-size:13px;transform:translateY(80px);opacity:0;transition:all .3s;z-index:500}
+  #toast.show{transform:translateY(0);opacity:1}
+
+  /* Overlay loading */
+  #loading-overlay{display:none;position:fixed;inset:0;background:rgba(13,17,23,.7);z-index:400;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+  #loading-overlay.show{display:flex}
+  .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📦</div>
+    <div>
+      <div class="logo-text">Tb_stok</div>
+      <div class="logo-sub">Google Sheets Database</div>
+    </div>
+  </div>
+  <div class="gs-badge">
+    <div class="dot" id="conn-dot" style="background:var(--yellow)"></div>
+    <span id="conn-label">Belum terhubung</span>
+  </div>
+</header>
+
+<!-- Config Banner -->
+<div id="config-banner" class="hidden">
+  <div class="banner-text">
+    <strong>⚙️ Masukkan URL Web App Google Apps Script</strong>
+    Paste URL deploy dari Apps Script, lalu klik Hubungkan
+  </div>
+  <input id="url-input" type="text" placeholder="https://script.google.com/macros/s/XXXX/exec">
+  <button class="btn btn-primary" onclick="connectGS()" style="white-space:nowrap">🔗 Hubungkan</button>
+</div>
+
+<div class="container">
+
+  <!-- Summary -->
+  <div class="summary-grid">
+    <div class="card card-teal"><div class="card-label">Total Barang</div><div class="card-value teal" id="c-total">—</div><div class="card-sub">item terdaftar</div></div>
+    <div class="card card-blue"><div class="card-label">Total Stok</div><div class="card-value blue" id="c-stok">—</div><div class="card-sub">unit tersedia</div></div>
+    <div class="card card-yellow"><div class="card-label">Nilai Stok</div><div class="card-value yellow" id="c-nilai">—</div><div class="card-sub">total inventori</div></div>
+    <div class="card card-red"><div class="card-label">Stok Rendah</div><div class="card-value red" id="c-low">—</div><div class="card-sub">perlu restock (&lt;20)</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search" type="text" placeholder="Cari kode, nama barang...">
+    </div>
+    <select class="filter" id="filter-kat">
+      <option value="">Semua Kategori</option>
+      <option>Sembako</option><option>Mie Instan</option>
+      <option>Kebersihan</option><option>Minuman</option><option>Lainnya</option>
+    </select>
+    <select class="filter" id="filter-stok">
+      <option value="">Semua Stok</option>
+      <option value="low">Stok Rendah</option>
+      <option value="ok">Stok Aman</option>
+    </select>
+    <button class="btn btn-primary" onclick="openAdd()">＋ Tambah</button>
+    <button class="btn btn-outline" onclick="loadData()">🔄 Refresh</button>
+    <button class="btn btn-outline" onclick="exportCSV()">⬇ CSV</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('kode')">Kode ⇅</th>
+          <th onclick="sortBy('nama')">Nama Barang ⇅</th>
+          <th>Kategori</th>
+          <th>Satuan</th>
+          <th onclick="sortBy('stokAwal')">Stok Awal ⇅</th>
+          <th>Masuk</th>
+          <th>Keluar</th>
+          <th onclick="sortBy('stokAkhir')">Stok Akhir ⇅</th>
+          <th onclick="sortBy('harga')">Harga ⇅</th>
+          <th onclick="sortBy('nilaiStok')">Nilai Stok ⇅</th>
+          <th>Ket.</th>
+          <th class="center">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">
+      <div class="empty-icon">📭</div>
+      <div>Tidak ada data</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Form -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Tambah Barang</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Kode Barang</label><input type="text" id="f-kode" placeholder="BRG-001"></div>
+      <div class="form-group"><label>Nama Barang</label><input type="text" id="f-nama" placeholder="Nama barang..."></div>
+      <div class="form-group"><label>Kategori</label>
+        <select id="f-kat"><option>Sembako</option><option>Mie Instan</option><option>Kebersihan</option><option>Minuman</option><option>Lainnya</option></select>
+      </div>
+      <div class="form-group"><label>Satuan</label>
+        <select id="f-sat"><option>Pcs</option><option>Kg</option><option>Ltr</option><option>Box</option><option>Lusin</option><option>Kodi</option></select>
+      </div>
+      <div class="form-group"><label>Stok Awal</label><input type="number" id="f-awal" placeholder="0" min="0"></div>
+      <div class="form-group"><label>Stok Masuk</label><input type="number" id="f-masuk" placeholder="0" min="0"></div>
+      <div class="form-group"><label>Stok Keluar</label><input type="number" id="f-keluar" placeholder="0" min="0"></div>
+      <div class="form-group"><label>Harga Satuan (Rp)</label><input type="number" id="f-harga" placeholder="0" min="0"></div>
+      <div class="form-group full"><label>Keterangan</label><textarea id="f-ket" placeholder="Catatan..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveItem()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="modal-bg" id="confirm-bg">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--red)">Hapus Barang?</div>
+      <button class="modal-close" onclick="closeConfirm()">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:20px">
+      Data <strong id="del-name" style="color:var(--text)"></strong> akan dihapus permanen dari Google Sheets.
+    </p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeConfirm()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">🗑 Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay"><div class="spinner"></div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let GS_URL = 'https://script.google.com/macros/s/AKfycbxguVuRYHAkILvfufOaL_O_nRyPrriXbKRdFi15DCpdx8VNkNr3IDaCe44tgidbTqhAig/exec';
+let data   = [];
+let editId = null, delId = null;
+let sortCol = 'kode', sortAsc = true;
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.onload = () => {
+  if (GS_URL) {
+    document.getElementById('url-input').value = GS_URL;
+    document.getElementById('config-banner').classList.add('hidden');
+    loadData();
+  }
+};
+
+// ── Connect ───────────────────────────────────────────────────────────────────
+function connectGS() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url.includes('script.google.com')) {
+    toast('⚠️ URL tidak valid!', 'var(--yellow)'); return;
+  }
+  GS_URL = url;
+  localStorage.setItem('gs_url', GS_URL);
+  document.getElementById('config-banner').classList.add('hidden');
+  loadData();
+}
+
+// ── API Calls ─────────────────────────────────────────────────────────────────
+async function apiFetch(params = '') {
+  const res = await fetch(GS_URL + params);
+  return res.json();
+}
+
+async function apiPost(body) {
+  const res = await fetch(GS_URL, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+// ── Load Data ─────────────────────────────────────────────────────────────────
+async function loadData() {
+  if (!GS_URL) { toast('⚠️ Hubungkan ke Google Sheets dulu!', 'var(--yellow)'); return; }
+  showLoading(true);
+  setConn('connecting');
+  try {
+    const res = await apiFetch();
+    if (res.status === 'ok') {
+      data = res.data;
+      setConn('ok');
+      render();
+      toast('✅ Data dimuat dari Google Sheets');
+    } else {
+      setConn('error');
+      toast('❌ ' + res.message, 'var(--red)');
+    }
+  } catch(e) {
+    setConn('error');
+    toast('❌ Gagal terhubung ke server', 'var(--red)');
+  }
+  showLoading(false);
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  const q     = document.getElementById('search').value.toLowerCase();
+  const fKat  = document.getElementById('filter-kat').value;
+  const fStok = document.getElementById('filter-stok').value;
+
+  let rows = data.filter(r => {
+    const sa = r.stokAkhir;
+    return (!q    || r.kode.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q))
+        && (!fKat  || r.kat === fKat)
+        && (!fStok || (fStok==='low' ? sa < 20 : sa >= 20));
+  });
+
+  rows.sort((a,b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); }
+    return sortAsc ? (va>vb?1:-1) : (va<vb?1:-1);
+  });
+
+  const tbody = document.getElementById('tbody');
+  const empty = document.getElementById('empty');
+  const maxStok = Math.max(...data.map(r => r.stokAkhir), 1);
+
+  if (!rows.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = rows.map((r, i) => {
+      const sa   = r.stokAkhir;
+      const pct  = Math.min(100, Math.round(sa / maxStok * 100));
+      const bCls = sa < 20 ? 'bar-low' : sa < 50 ? 'bar-warn' : 'bar-ok';
+      const sCls = sa < 20 ? 'var(--red)' : sa < 50 ? 'var(--yellow)' : 'var(--accent)';
+      const kCls = {Sembako:'badge-sembako','Mie Instan':'badge-mie',Kebersihan:'badge-kebersihan',Minuman:'badge-minuman'}[r.kat] || 'badge-lainnya';
+      return `<tr style="animation-delay:${i*25}ms">
+        <td class="mono">${r.kode}</td>
+        <td style="font-weight:600">${r.nama}</td>
+        <td><span class="badge ${kCls}">${r.kat}</span></td>
+        <td class="mono">${r.sat}</td>
+        <td class="right">${r.stokAwal}</td>
+        <td class="right" style="color:var(--accent)">+${r.masuk}</td>
+        <td class="right" style="color:var(--red)">-${r.keluar}</td>
+        <td><div class="stok-bar"><div class="bar-track"><div class="bar-fill ${bCls}" style="width:${pct}%"></div></div><div class="stok-num" style="color:${sCls}">${sa}</div></div></td>
+        <td class="right">Rp ${r.harga.toLocaleString('id')}</td>
+        <td class="right">Rp ${r.nilaiStok.toLocaleString('id')}</td>
+        <td style="color:var(--muted);font-size:12px">${r.ket||'—'}</td>
+        <td class="center"><div class="actions">
+          <button class="btn btn-outline btn-sm" onclick="openEdit(${r.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="askDelete(${r.id},'${r.nama.replace(/'/g,"\\'")}')">🗑</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Cards
+  const totalNilai = data.reduce((s,r) => s+r.nilaiStok, 0);
+  const totalStok  = data.reduce((s,r) => s+r.stokAkhir, 0);
+  const lowCount   = data.filter(r => r.stokAkhir < 20).length;
+  document.getElementById('c-total').textContent = data.length;
+  document.getElementById('c-stok').textContent  = totalStok.toLocaleString('id');
+  document.getElementById('c-nilai').textContent = 'Rp ' + (totalNilai/1e6).toFixed(1) + 'jt';
+  document.getElementById('c-low').textContent   = lowCount;
+}
+
+function sortBy(col) {
+  sortCol === col ? (sortAsc = !sortAsc) : (sortCol = col, sortAsc = true);
+  render();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openAdd() {
+  if (!GS_URL) { toast('⚠️ Hubungkan ke Google Sheets dulu!', 'var(--yellow)'); return; }
+  editId = null;
+  document.getElementById('modal-title').textContent = '＋ Tambah Barang';
+  const nxt = 'BRG-' + String(Math.max(...data.map(r=>r.id),0)+1).padStart(3,'0');
+  setFields({kode:nxt,nama:'',kat:'Sembako',sat:'Pcs',stokAwal:0,masuk:0,keluar:0,harga:0,ket:''});
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function openEdit(id) {
+  editId = id;
+  const r = data.find(d=>d.id===id);
+  document.getElementById('modal-title').textContent = '✏️ Edit Barang';
+  setFields(r);
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function setFields(r) {
+  document.getElementById('f-kode').value  = r.kode;
+  document.getElementById('f-nama').value  = r.nama;
+  document.getElementById('f-kat').value   = r.kat;
+  document.getElementById('f-sat').value   = r.sat;
+  document.getElementById('f-awal').value  = r.stokAwal;
+  document.getElementById('f-masuk').value = r.masuk;
+  document.getElementById('f-keluar').value= r.keluar;
+  document.getElementById('f-harga').value = r.harga;
+  document.getElementById('f-ket').value   = r.ket||'';
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+async function saveItem() {
+  const kode = document.getElementById('f-kode').value.trim();
+  const nama  = document.getElementById('f-nama').value.trim();
+  if (!kode || !nama) { toast('⚠️ Kode dan Nama wajib diisi!', 'var(--yellow)'); return; }
+
+  const item = {
+    kode, nama,
+    kat:     document.getElementById('f-kat').value,
+    sat:     document.getElementById('f-sat').value,
+    stokAwal:parseInt(document.getElementById('f-awal').value)||0,
+    masuk:   parseInt(document.getElementById('f-masuk').value)||0,
+    keluar:  parseInt(document.getElementById('f-keluar').value)||0,
+    harga:   parseInt(document.getElementById('f-harga').value)||0,
+    ket:     document.getElementById('f-ket').value.trim(),
+  };
+
+  closeModal();
+  showLoading(true);
+  try {
+    const action = editId ? 'update' : 'create';
+    if (editId) item.id = editId;
+    const res = await apiPost({ action, data: item });
+    if (res.status === 'ok') {
+      toast(editId ? '✅ Data diperbarui!' : '✅ Barang ditambahkan!');
+      await loadData();
+    } else {
+      toast('❌ ' + res.message, 'var(--red)');
+    }
+  } catch(e) {
+    toast('❌ Gagal menyimpan', 'var(--red)');
+  }
+  showLoading(false);
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+function askDelete(id, name) {
+  delId = id;
+  document.getElementById('del-name').textContent = name;
+  document.getElementById('confirm-bg').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-bg').classList.remove('open'); delId=null; }
+
+async function confirmDelete() {
+  closeConfirm();
+  showLoading(true);
+  try {
+    const res = await apiPost({ action: 'delete', id: delId });
+    if (res.status === 'ok') {
+      toast('🗑 Barang dihapus');
+      await loadData();
+    } else {
+      toast('❌ ' + res.message, 'var(--red)');
+    }
+  } catch(e) {
+    toast('❌ Gagal menghapus', 'var(--red)');
+  }
+  showLoading(false);
+}
+
+// ── Export CSV ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  if (!data.length) { toast('⚠️ Tidak ada data', 'var(--yellow)'); return; }
+  const head = ['ID','Kode','Nama','Kategori','Satuan','Stok Awal','Masuk','Keluar','Stok Akhir','Harga','Nilai Stok','Keterangan'];
+  const rows = data.map(r => [r.id,r.kode,r.nama,r.kat,r.sat,r.stokAwal,r.masuk,r.keluar,r.stokAkhir,r.harga,r.nilaiStok,r.ket||''].join(','));
+  const csv = [head.join(','),...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
+  a.download = 'Tb_stok_export.csv';
+  a.click();
+  toast('⬇ CSV diekspor!');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function setConn(state) {
+  const dot   = document.getElementById('conn-dot');
+  const label = document.getElementById('conn-label');
+  const map = {
+    ok:          ['var(--accent)',  'Terhubung ke Sheets'],
+    connecting:  ['var(--yellow)', 'Menghubungkan...'],
+    error:       ['var(--red)',    'Gagal terhubung'],
+  };
+  dot.style.background = map[state][0];
+  label.textContent    = map[state][1];
+}
+
+function showLoading(v) {
+  document.getElementById('loading-overlay').classList.toggle('show', v);
+}
+
+let toastT;
+function toast(msg, bg='var(--accent)') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.background = bg;
+  el.style.color = bg === 'var(--accent)' ? '#0d1117' : '#fff';
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('filter-kat').addEventListener('change', render);
+document.getElementById('filter-stok').addEventListener('change', render);
+document.getElementById('modal-bg').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+document.getElementById('confirm-bg').addEventListener('click', e => { if(e.target===e.currentTarget) closeConfirm(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape'){closeModal();closeConfirm();} });
+</script>
+</body>
+</html>
