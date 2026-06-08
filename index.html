@@ -3,141 +3,502 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tb_stok — Google Sheets Database</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<title>Tb_stok — Manajemen Inventori</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d1117; --surface: #161b22; --surface2: #1c2331;
-    --border: #30363d; --accent: #00d4aa; --red: #ff6b6b;
-    --yellow: #ffd166; --blue: #64b4ff; --text: #e6edf3; --muted: #8b949e;
+    --bg: #080c14;
+    --bg2: #0d1220;
+    --surface: rgba(255,255,255,0.04);
+    --surface-hover: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.14);
+    --accent: #3b82f6;
+    --accent-glow: rgba(59,130,246,0.35);
+    --accent-light: #60a5fa;
+    --emerald: #10b981;
+    --emerald-glow: rgba(16,185,129,0.3);
+    --amber: #f59e0b;
+    --amber-glow: rgba(245,158,11,0.3);
+    --rose: #f43f5e;
+    --rose-glow: rgba(244,63,94,0.3);
+    --violet: #8b5cf6;
+    --text: #f1f5f9;
+    --text-2: #94a3b8;
+    --text-3: #475569;
+    --radius: 14px;
+    --radius-sm: 8px;
   }
+
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 0%, rgba(59,130,246,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 90% 10%, rgba(139,92,246,0.1) 0%, transparent 50%),
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(16,185,129,0.07) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body > * { position: relative; z-index: 1; }
 
   header {
-    background:var(--surface); border-bottom:1px solid var(--border);
-    padding:16px 24px; display:flex; align-items:center; justify-content:space-between;
-    position:sticky; top:0; z-index:100;
+    background: rgba(8,12,20,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
-  .logo { display:flex; align-items:center; gap:12px; }
-  .logo-icon { width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px; }
-  .logo-text { font-size:18px;font-weight:800;letter-spacing:-.5px; }
-  .logo-sub  { font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted); }
 
-  .gs-badge {
-    background:rgba(0,212,170,.12); border:1px solid var(--accent);
-    color:var(--accent); border-radius:20px; padding:6px 14px;
-    font-family:'IBM Plex Mono',monospace; font-size:12px;
-    display:flex; align-items:center; gap:6px;
+  .logo { display:flex; align-items:center; gap:14px; }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--violet));
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px var(--accent-glow);
   }
-  .dot { width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+  .logo-text { font-size:18px; font-weight:800; letter-spacing:-.4px; }
+  .logo-sub { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-2); margin-top:1px; }
 
-  /* Config banner */
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .conn-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 6px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-2);
+    transition: all .3s;
+  }
+  .conn-badge.connected { border-color: rgba(16,185,129,0.4); color: var(--emerald); }
+
+  .conn-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    flex-shrink: 0;
+    transition: background .3s;
+  }
+  .conn-dot.ok { background: var(--emerald); animation: pulse-dot 2s infinite; }
+  @keyframes pulse-dot {
+    0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+    50% { box-shadow: 0 0 0 4px rgba(16,185,129,0); }
+  }
+
   #config-banner {
-    background: rgba(255,209,102,.08); border:1px solid var(--yellow);
-    border-radius:10px; padding:16px 20px; margin:20px 24px;
-    display:flex; align-items:center; gap:12px;
+    margin: 20px 28px;
+    background: linear-gradient(135deg, rgba(245,158,11,0.08), rgba(245,158,11,0.04));
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    display: flex; align-items: center; gap: 16px;
+    flex-wrap: wrap;
   }
-  #config-banner.hidden { display:none; }
-  .banner-text { flex:1; font-size:13px; color:var(--yellow); }
-  .banner-text strong { display:block; margin-bottom:4px; font-size:14px; }
+  #config-banner.hidden { display: none; }
+
+  .banner-icon { font-size: 22px; flex-shrink: 0; }
+  .banner-text { flex: 1; min-width: 200px; }
+  .banner-text strong { display: block; font-size: 14px; color: var(--amber); margin-bottom: 3px; }
+  .banner-text span { font-size: 12px; color: var(--text-2); }
+
   #url-input {
-    flex:2; background:var(--bg); border:1px solid var(--yellow);
-    border-radius:8px; padding:9px 12px; color:var(--text);
-    font-family:'IBM Plex Mono',monospace; font-size:12px; outline:none;
+    flex: 2; min-width: 200px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color .2s;
   }
-  #url-input:focus { border-color:var(--accent); }
+  #url-input:focus { border-color: var(--accent); }
 
-  .container { padding:20px 24px; max-width:1400px; margin:0 auto; }
+  .container { padding: 24px 28px; max-width: 1500px; margin: 0 auto; }
 
-  .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px; }
-  .card { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden; }
-  .card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px; }
-  .card-teal::before{background:var(--accent)} .card-red::before{background:var(--red)}
-  .card-yellow::before{background:var(--yellow)} .card-blue::before{background:var(--blue)}
-  .card-label { font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px; }
-  .card-value { font-size:24px;font-weight:800;font-family:'IBM Plex Mono',monospace; }
-  .card-value.teal{color:var(--accent)} .card-value.red{color:var(--red)}
-  .card-value.yellow{color:var(--yellow)} .card-value.blue{color:var(--blue)}
-  .card-sub { font-size:11px;color:var(--muted);margin-top:4px;font-family:'IBM Plex Mono',monospace; }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
 
-  .toolbar { display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center; }
-  .search-wrap { flex:1;min-width:200px;position:relative; }
-  .search-wrap input { width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px 10px 38px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;transition:border-color .2s; }
-  .search-wrap input:focus{border-color:var(--accent)}
-  .search-icon { position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none; }
-  select.filter { background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;cursor:pointer; }
-  select.filter:focus{border-color:var(--accent)}
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+    cursor: default;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    opacity: 0.08;
+  }
+  .stat-card.blue::after { background: var(--accent); }
+  .stat-card.green::after { background: var(--emerald); }
+  .stat-card.amber::after { background: var(--amber); }
+  .stat-card.rose::after { background: var(--rose); }
+  .stat-card.blue:hover { box-shadow: 0 8px 32px var(--accent-glow); border-color: rgba(59,130,246,0.3); }
+  .stat-card.green:hover { box-shadow: 0 8px 32px var(--emerald-glow); border-color: rgba(16,185,129,0.3); }
+  .stat-card.amber:hover { box-shadow: 0 8px 32px var(--amber-glow); border-color: rgba(245,158,11,0.3); }
+  .stat-card.rose:hover { box-shadow: 0 8px 32px var(--rose-glow); border-color: rgba(244,63,94,0.3); }
 
-  .btn { padding:10px 16px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:flex;align-items:center;gap:6px; }
-  .btn-primary{background:var(--accent);color:#0d1117} .btn-primary:hover{background:#00f0c0;transform:translateY(-1px)}
-  .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)} .btn-outline:hover{border-color:var(--accent);color:var(--accent)}
-  .btn-danger{background:var(--red);color:#fff} .btn-danger:hover{background:#ff4444}
-  .btn-sm{padding:5px 10px;font-size:12px;border-radius:5px}
+  .stat-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+  .stat-card.blue .stat-icon { background: rgba(59,130,246,0.15); }
+  .stat-card.green .stat-icon { background: rgba(16,185,129,0.15); }
+  .stat-card.amber .stat-icon { background: rgba(245,158,11,0.15); }
+  .stat-card.rose .stat-icon { background: rgba(244,63,94,0.15); }
 
-  .table-wrap { background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden; }
-  table { width:100%;border-collapse:collapse; }
-  thead tr { background:var(--surface2);border-bottom:2px solid var(--border); }
-  th { padding:12px 14px;text-align:left;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s; }
-  th:hover{color:var(--accent)} th.sorted{color:var(--accent)}
-  tbody tr { border-bottom:1px solid var(--border);transition:background .15s;animation:rowIn .25s ease both; }
-  tbody tr:last-child{border-bottom:none} tbody tr:hover{background:rgba(0,212,170,.04)}
-  @keyframes rowIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
-  td { padding:11px 14px;font-size:13px;vertical-align:middle; }
-  td.mono{font-family:'IBM Plex Mono',monospace;font-size:12px}
-  td.right{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
-  td.center{text-align:center}
+  .stat-label { font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: .8px; font-weight: 600; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1; margin-bottom: 6px; }
+  .stat-card.blue .stat-value { color: var(--accent-light); }
+  .stat-card.green .stat-value { color: var(--emerald); }
+  .stat-card.amber .stat-value { color: var(--amber); }
+  .stat-card.rose .stat-value { color: var(--rose); }
+  .stat-sub { font-size: 11px; color: var(--text-3); font-family: 'JetBrains Mono', monospace; }
 
-  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;font-family:'IBM Plex Mono',monospace;}
-  .badge-sembako{background:rgba(0,212,170,.15);color:#00d4aa}
-  .badge-mie{background:rgba(255,209,102,.15);color:#ffd166}
-  .badge-kebersihan{background:rgba(100,180,255,.15);color:#64b4ff}
-  .badge-minuman{background:rgba(200,100,255,.15);color:#c864ff}
-  .badge-lainnya{background:rgba(140,140,140,.15);color:#8c8c8c}
+  .toolbar {
+    display: flex; gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 
-  .stok-bar{display:flex;align-items:center;gap:8px}
-  .bar-track{flex:1;height:5px;background:var(--border);border-radius:3px;min-width:50px}
-  .bar-fill{height:100%;border-radius:3px;transition:width .4s}
-  .bar-ok{background:var(--accent)} .bar-warn{background:var(--yellow)} .bar-low{background:var(--red)}
-  .stok-num{font-family:'IBM Plex Mono',monospace;font-size:12px;min-width:32px;text-align:right}
-  .actions{display:flex;gap:6px;justify-content:center}
+  .search-wrap { flex: 1; min-width: 220px; position: relative; }
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px 10px 40px;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  .search-wrap input::placeholder { color: var(--text-3); }
+  .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: 15px; pointer-events: none; }
 
-  /* Loading skeleton */
-  .skeleton { background:linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:4px;height:14px; }
-  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  select.filter {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 32px 10px 14px;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-color: var(--surface);
+  }
+  select.filter:focus { border-color: var(--accent); }
+  select.filter option { background: #0d1220; color: var(--text); }
 
-  /* Modal */
-  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
-  .modal-bg.open{display:flex}
-  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:560px;padding:28px;animation:modalIn .2s ease;max-height:90vh;overflow-y:auto}
-  @keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:none}}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-  .modal-title{font-size:18px;font-weight:800}
-  .modal-close{width:32px;height:32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .15s}
-  .modal-close:hover{border-color:var(--red);color:var(--red)}
-  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .form-group{display:flex;flex-direction:column;gap:6px}
-  .form-group.full{grid-column:1/-1}
-  label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
-  input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13px;outline:none;transition:border-color .2s;width:100%}
-  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
-  textarea{resize:vertical;min-height:60px}
-  .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+  .btn {
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none;
+    transition: all .2s;
+    display: flex; align-items: center; gap: 7px;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #2563eb);
+    color: #fff;
+    box-shadow: 0 4px 14px var(--accent-glow);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-glow); filter: brightness(1.1); }
+  .btn-outline {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent-light); background: rgba(59,130,246,0.05); }
+  .btn-danger { background: linear-gradient(135deg, var(--rose), #e11d48); color:#fff; border: none; }
+  .btn-danger:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 6px; gap: 4px; }
 
-  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
-  .empty-icon{font-size:48px;margin-bottom:12px}
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
 
-  #confirm-bg{z-index:300}
+  .table-header-bar {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .table-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .table-count {
+    background: rgba(59,130,246,0.15);
+    color: var(--accent-light);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 2px 9px;
+    border-radius: 20px;
+  }
 
-  #toast{position:fixed;bottom:24px;right:24px;background:var(--accent);color:#0d1117;padding:12px 20px;border-radius:8px;font-weight:700;font-size:13px;transform:translateY(80px);opacity:0;transition:all .3s;z-index:500}
-  #toast.show{transform:translateY(0);opacity:1}
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: rgba(0,0,0,0.2); }
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: .9px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color .15s;
+    border-bottom: 1px solid var(--border);
+  }
+  th:hover { color: var(--accent-light); }
+  th.sorted { color: var(--accent-light); }
 
-  /* Overlay loading */
-  #loading-overlay{display:none;position:fixed;inset:0;background:rgba(13,17,23,.7);z-index:400;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
-  #loading-overlay.show{display:flex}
-  .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+    animation: rowIn .3s ease both;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-hover); }
+
+  @keyframes rowIn {
+    from { opacity:0; transform: translateY(4px); }
+    to { opacity:1; transform: none; }
+  }
+
+  td { padding: 13px 16px; font-size: 13px; vertical-align: middle; }
+  td.mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-2); }
+  td.right { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  td.center { text-align: center; }
+
+  .item-name { font-weight: 600; }
+  .item-kode { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .badge-sembako { background: rgba(16,185,129,0.12); color: var(--emerald); }
+  .badge-mie { background: rgba(245,158,11,0.12); color: var(--amber); }
+  .badge-kebersihan { background: rgba(59,130,246,0.12); color: var(--accent-light); }
+  .badge-minuman { background: rgba(139,92,246,0.12); color: #a78bfa; }
+  .badge-lainnya { background: rgba(148,163,184,0.1); color: var(--text-2); }
+
+  .stok-wrap { display: flex; align-items: center; gap: 10px; }
+  .bar-track { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; min-width: 50px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 2px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .bar-ok { background: linear-gradient(90deg, var(--emerald), #34d399); }
+  .bar-warn { background: linear-gradient(90deg, var(--amber), #fbbf24); }
+  .bar-low { background: linear-gradient(90deg, var(--rose), #fb7185); }
+  .stok-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; min-width: 30px; text-align: right; }
+
+  .val-positive { color: var(--emerald); }
+  .val-negative { color: var(--rose); }
+  .actions { display: flex; gap: 6px; justify-content: center; }
+
+  .empty { text-align: center; padding: 80px 20px; color: var(--text-3); }
+  .empty-icon { font-size: 44px; margin-bottom: 14px; opacity: .5; }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; }
+
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 200;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    width: calc(100% - 40px); max-width: 560px;
+    padding: 30px;
+    animation: modalIn .25s cubic-bezier(.34,1.56,.64,1);
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform: scale(.94) translateY(12px); }
+    to { opacity:1; transform: none; }
+  }
+
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .modal-title { font-size: 18px; font-weight: 800; }
+
+  .modal-close {
+    width: 34px; height: 34px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-2); transition: all .15s;
+  }
+  .modal-close:hover { border-color: var(--rose); color: var(--rose); background: rgba(244,63,94,0.08); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 7px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-section-title {
+    grid-column: 1 / -1;
+    font-size: 10px; font-weight: 700;
+    color: var(--text-3);
+    text-transform: uppercase; letter-spacing: .9px;
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 4px;
+  }
+  .form-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  label { font-size: 11px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: .7px; }
+
+  input[type=text], input[type=number], select, textarea {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 13px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+  input::placeholder { color: var(--text-3); }
+  textarea { resize: vertical; min-height: 64px; }
+  select option { background: #0d1220; color: var(--text); }
+
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+
+  #confirm-bg { z-index: 300; }
+  .confirm-icon { font-size: 42px; text-align: center; margin-bottom: 12px; }
+  .confirm-msg { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    padding: 13px 20px;
+    border-radius: 10px;
+    font-weight: 600; font-size: 13px;
+    transform: translateY(80px); opacity: 0;
+    transition: all .35s cubic-bezier(.34,1.56,.64,1);
+    z-index: 500;
+    display: flex; align-items: center; gap: 8px;
+    backdrop-filter: blur(10px);
+    border: 1px solid transparent;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  #loading-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(8,12,20,0.7);
+    z-index: 400;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  #loading-overlay.show { display: flex; }
+  .spinner-wrap { text-align: center; }
+  .spinner {
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 0 auto 12px;
+  }
+  .spinner-text { font-size: 12px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, rgba(255,255,255,0.06) 50%, var(--surface) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 4px; height: 14px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0}100%{background-position:-200% 0} }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+  @media (max-width: 960px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) {
+    .container { padding: 16px; }
+    header { padding: 0 16px; }
+    #config-banner { margin: 12px 16px; }
+    .summary-grid { gap: 10px; }
+    .stat-value { font-size: 22px; }
+  }
 </style>
 </head>
 <body>
@@ -147,63 +508,89 @@
     <div class="logo-icon">📦</div>
     <div>
       <div class="logo-text">Tb_stok</div>
-      <div class="logo-sub">Google Sheets Database</div>
+      <div class="logo-sub">Manajemen Inventori</div>
     </div>
   </div>
-  <div class="gs-badge">
-    <div class="dot" id="conn-dot" style="background:var(--yellow)"></div>
-    <span id="conn-label">Belum terhubung</span>
+  <div class="header-right">
+    <div class="conn-badge" id="conn-badge">
+      <div class="conn-dot" id="conn-dot"></div>
+      <span id="conn-label">Belum terhubung</span>
+    </div>
   </div>
 </header>
 
-<!-- Config Banner -->
 <div id="config-banner" class="hidden">
+  <div class="banner-icon">⚙️</div>
   <div class="banner-text">
-    <strong>⚙️ Masukkan URL Web App Google Apps Script</strong>
-    Paste URL deploy dari Apps Script, lalu klik Hubungkan
+    <strong>Hubungkan ke Google Sheets</strong>
+    <span>Paste URL deploy dari Google Apps Script</span>
   </div>
   <input id="url-input" type="text" placeholder="https://script.google.com/macros/s/XXXX/exec">
-  <button class="btn btn-primary" onclick="connectGS()" style="white-space:nowrap">🔗 Hubungkan</button>
+  <button class="btn btn-primary" onclick="connectGS()">🔗 Hubungkan</button>
 </div>
 
 <div class="container">
-
-  <!-- Summary -->
   <div class="summary-grid">
-    <div class="card card-teal"><div class="card-label">Total Barang</div><div class="card-value teal" id="c-total">—</div><div class="card-sub">item terdaftar</div></div>
-    <div class="card card-blue"><div class="card-label">Total Stok</div><div class="card-value blue" id="c-stok">—</div><div class="card-sub">unit tersedia</div></div>
-    <div class="card card-yellow"><div class="card-label">Nilai Stok</div><div class="card-value yellow" id="c-nilai">—</div><div class="card-sub">total inventori</div></div>
-    <div class="card card-red"><div class="card-label">Stok Rendah</div><div class="card-value red" id="c-low">—</div><div class="card-sub">perlu restock (&lt;20)</div></div>
+    <div class="stat-card blue">
+      <div class="stat-icon">📦</div>
+      <div class="stat-label">Total Barang</div>
+      <div class="stat-value" id="c-total">—</div>
+      <div class="stat-sub">item terdaftar</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">📊</div>
+      <div class="stat-label">Total Stok</div>
+      <div class="stat-value" id="c-stok">—</div>
+      <div class="stat-sub">unit tersedia</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Nilai Stok</div>
+      <div class="stat-value" id="c-nilai">—</div>
+      <div class="stat-sub">total inventori</div>
+    </div>
+    <div class="stat-card rose">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-label">Stok Rendah</div>
+      <div class="stat-value" id="c-low">—</div>
+      <div class="stat-sub">perlu restock (&lt;20)</div>
+    </div>
   </div>
 
-  <!-- Toolbar -->
   <div class="toolbar">
     <div class="search-wrap">
       <span class="search-icon">🔍</span>
-      <input id="search" type="text" placeholder="Cari kode, nama barang...">
+      <input id="search" type="text" placeholder="Cari kode atau nama barang...">
     </div>
     <select class="filter" id="filter-kat">
       <option value="">Semua Kategori</option>
-      <option>Sembako</option><option>Mie Instan</option>
-      <option>Kebersihan</option><option>Minuman</option><option>Lainnya</option>
+      <option>Sembako</option>
+      <option>Mie Instan</option>
+      <option>Kebersihan</option>
+      <option>Minuman</option>
+      <option>Lainnya</option>
     </select>
     <select class="filter" id="filter-stok">
       <option value="">Semua Stok</option>
       <option value="low">Stok Rendah</option>
       <option value="ok">Stok Aman</option>
     </select>
-    <button class="btn btn-primary" onclick="openAdd()">＋ Tambah</button>
-    <button class="btn btn-outline" onclick="loadData()">🔄 Refresh</button>
-    <button class="btn btn-outline" onclick="exportCSV()">⬇ CSV</button>
+    <button class="btn btn-primary" onclick="openAdd()">＋ Tambah Barang</button>
+    <button class="btn btn-outline" onclick="loadData()">↻ Refresh</button>
+    <button class="btn btn-outline" onclick="exportCSV()">↓ Export CSV</button>
   </div>
 
-  <!-- Table -->
   <div class="table-wrap">
+    <div class="table-header-bar">
+      <div class="table-title">
+        Daftar Barang
+        <span class="table-count" id="row-count">0 item</span>
+      </div>
+    </div>
     <table>
       <thead>
         <tr>
-          <th onclick="sortBy('kode')">Kode ⇅</th>
-          <th onclick="sortBy('nama')">Nama Barang ⇅</th>
+          <th onclick="sortBy('nama')">Barang ⇅</th>
           <th>Kategori</th>
           <th>Satuan</th>
           <th onclick="sortBy('stokAwal')">Stok Awal ⇅</th>
@@ -219,8 +606,9 @@
       <tbody id="tbody"></tbody>
     </table>
     <div class="empty" id="empty" style="display:none">
-      <div class="empty-icon">📭</div>
-      <div>Tidak ada data</div>
+      <div class="empty-icon">🗂️</div>
+      <div class="empty-title">Tidak ada data</div>
+      <div class="empty-sub">Coba ubah filter atau tambah barang baru</div>
     </div>
   </div>
 </div>
@@ -233,6 +621,7 @@
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
     <div class="form-grid">
+      <div class="form-section-title">Informasi Barang</div>
       <div class="form-group"><label>Kode Barang</label><input type="text" id="f-kode" placeholder="BRG-001"></div>
       <div class="form-group"><label>Nama Barang</label><input type="text" id="f-nama" placeholder="Nama barang..."></div>
       <div class="form-group"><label>Kategori</label>
@@ -241,11 +630,12 @@
       <div class="form-group"><label>Satuan</label>
         <select id="f-sat"><option>Pcs</option><option>Kg</option><option>Ltr</option><option>Box</option><option>Lusin</option><option>Kodi</option></select>
       </div>
+      <div class="form-section-title">Data Stok</div>
       <div class="form-group"><label>Stok Awal</label><input type="number" id="f-awal" placeholder="0" min="0"></div>
       <div class="form-group"><label>Stok Masuk</label><input type="number" id="f-masuk" placeholder="0" min="0"></div>
       <div class="form-group"><label>Stok Keluar</label><input type="number" id="f-keluar" placeholder="0" min="0"></div>
       <div class="form-group"><label>Harga Satuan (Rp)</label><input type="number" id="f-harga" placeholder="0" min="0"></div>
-      <div class="form-group full"><label>Keterangan</label><textarea id="f-ket" placeholder="Catatan..."></textarea></div>
+      <div class="form-group full"><label>Keterangan</label><textarea id="f-ket" placeholder="Catatan tambahan..."></textarea></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal()">Batal</button>
@@ -256,35 +646,36 @@
 
 <!-- Confirm Delete -->
 <div class="modal-bg" id="confirm-bg">
-  <div class="modal" style="max-width:380px">
-    <div class="modal-header">
-      <div class="modal-title" style="color:var(--red)">Hapus Barang?</div>
-      <button class="modal-close" onclick="closeConfirm()">✕</button>
+  <div class="modal" style="max-width:380px;text-align:center">
+    <div class="confirm-icon">🗑️</div>
+    <div class="modal-header" style="justify-content:center;margin-bottom:12px">
+      <div class="modal-title" style="color:var(--rose)">Hapus Barang?</div>
     </div>
-    <p style="color:var(--muted);font-size:14px;margin-bottom:20px">
-      Data <strong id="del-name" style="color:var(--text)"></strong> akan dihapus permanen dari Google Sheets.
+    <p class="confirm-msg">
+      Barang <strong id="del-name" style="color:var(--text)"></strong> akan dihapus permanen dari Google Sheets. Tindakan ini tidak bisa dibatalkan.
     </p>
-    <div class="modal-footer">
+    <div class="modal-footer" style="justify-content:center">
       <button class="btn btn-outline" onclick="closeConfirm()">Batal</button>
-      <button class="btn btn-danger" onclick="confirmDelete()">🗑 Hapus</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">🗑 Hapus Sekarang</button>
     </div>
   </div>
 </div>
 
-<!-- Loading overlay -->
-<div id="loading-overlay"><div class="spinner"></div></div>
+<div id="loading-overlay">
+  <div class="spinner-wrap">
+    <div class="spinner"></div>
+    <div class="spinner-text">Memuat data...</div>
+  </div>
+</div>
 
-<!-- Toast -->
 <div id="toast"></div>
 
 <script>
-// ── State ─────────────────────────────────────────────────────────────────────
 let GS_URL = 'https://script.google.com/macros/s/AKfycbxguVuRYHAkILvfufOaL_O_nRyPrriXbKRdFi15DCpdx8VNkNr3IDaCe44tgidbTqhAig/exec';
 let data   = [];
 let editId = null, delId = null;
 let sortCol = 'kode', sortAsc = true;
 
-// ── Init ──────────────────────────────────────────────────────────────────────
 window.onload = () => {
   if (GS_URL) {
     document.getElementById('url-input').value = GS_URL;
@@ -293,35 +684,27 @@ window.onload = () => {
   }
 };
 
-// ── Connect ───────────────────────────────────────────────────────────────────
 function connectGS() {
   const url = document.getElementById('url-input').value.trim();
-  if (!url.includes('script.google.com')) {
-    toast('⚠️ URL tidak valid!', 'var(--yellow)'); return;
-  }
+  if (!url.includes('script.google.com')) { toast('URL tidak valid!', 'amber'); return; }
   GS_URL = url;
   localStorage.setItem('gs_url', GS_URL);
   document.getElementById('config-banner').classList.add('hidden');
   loadData();
 }
 
-// ── API Calls ─────────────────────────────────────────────────────────────────
 async function apiFetch(params = '') {
   const res = await fetch(GS_URL + params);
   return res.json();
 }
 
 async function apiPost(body) {
-  const res = await fetch(GS_URL, {
-    method: 'POST',
-    body: JSON.stringify(body)
-  });
+  const res = await fetch(GS_URL, { method: 'POST', body: JSON.stringify(body) });
   return res.json();
 }
 
-// ── Load Data ─────────────────────────────────────────────────────────────────
 async function loadData() {
-  if (!GS_URL) { toast('⚠️ Hubungkan ke Google Sheets dulu!', 'var(--yellow)'); return; }
+  if (!GS_URL) { toast('Hubungkan ke Google Sheets dulu!', 'amber'); return; }
   showLoading(true);
   setConn('connecting');
   try {
@@ -330,19 +713,18 @@ async function loadData() {
       data = res.data;
       setConn('ok');
       render();
-      toast('✅ Data dimuat dari Google Sheets');
+      toast('Data berhasil dimuat', 'green');
     } else {
       setConn('error');
-      toast('❌ ' + res.message, 'var(--red)');
+      toast(res.message, 'rose');
     }
   } catch(e) {
     setConn('error');
-    toast('❌ Gagal terhubung ke server', 'var(--red)');
+    toast('Gagal terhubung ke server', 'rose');
   }
   showLoading(false);
 }
 
-// ── Render ────────────────────────────────────────────────────────────────────
 function render() {
   const q     = document.getElementById('search').value.toLowerCase();
   const fKat  = document.getElementById('filter-kat').value;
@@ -350,7 +732,7 @@ function render() {
 
   let rows = data.filter(r => {
     const sa = r.stokAkhir;
-    return (!q    || r.kode.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q))
+    return (!q || r.kode.toLowerCase().includes(q) || r.nama.toLowerCase().includes(q))
         && (!fKat  || r.kat === fKat)
         && (!fStok || (fStok==='low' ? sa < 20 : sa >= 20));
   });
@@ -365,6 +747,8 @@ function render() {
   const empty = document.getElementById('empty');
   const maxStok = Math.max(...data.map(r => r.stokAkhir), 1);
 
+  document.getElementById('row-count').textContent = rows.length + ' item';
+
   if (!rows.length) {
     tbody.innerHTML = '';
     empty.style.display = 'block';
@@ -374,29 +758,38 @@ function render() {
       const sa   = r.stokAkhir;
       const pct  = Math.min(100, Math.round(sa / maxStok * 100));
       const bCls = sa < 20 ? 'bar-low' : sa < 50 ? 'bar-warn' : 'bar-ok';
-      const sCls = sa < 20 ? 'var(--red)' : sa < 50 ? 'var(--yellow)' : 'var(--accent)';
+      const sColor = sa < 20 ? 'var(--rose)' : sa < 50 ? 'var(--amber)' : 'var(--emerald)';
       const kCls = {Sembako:'badge-sembako','Mie Instan':'badge-mie',Kebersihan:'badge-kebersihan',Minuman:'badge-minuman'}[r.kat] || 'badge-lainnya';
-      return `<tr style="animation-delay:${i*25}ms">
-        <td class="mono">${r.kode}</td>
-        <td style="font-weight:600">${r.nama}</td>
+      const nilaiRb = r.nilaiStok >= 1000000 ? 'Rp '+(r.nilaiStok/1e6).toFixed(1)+'jt' : 'Rp '+(r.nilaiStok/1000).toFixed(0)+'rb';
+      return `<tr style="animation-delay:${i*18}ms">
+        <td>
+          <div class="item-name">${r.nama}</div>
+          <div class="item-kode">${r.kode}</div>
+        </td>
         <td><span class="badge ${kCls}">${r.kat}</span></td>
         <td class="mono">${r.sat}</td>
-        <td class="right">${r.stokAwal}</td>
-        <td class="right" style="color:var(--accent)">+${r.masuk}</td>
-        <td class="right" style="color:var(--red)">-${r.keluar}</td>
-        <td><div class="stok-bar"><div class="bar-track"><div class="bar-fill ${bCls}" style="width:${pct}%"></div></div><div class="stok-num" style="color:${sCls}">${sa}</div></div></td>
+        <td class="right">${r.stokAwal.toLocaleString('id')}</td>
+        <td class="right val-positive">+${r.masuk}</td>
+        <td class="right val-negative">-${r.keluar}</td>
+        <td>
+          <div class="stok-wrap">
+            <div class="bar-track"><div class="bar-fill ${bCls}" style="width:${pct}%"></div></div>
+            <div class="stok-num" style="color:${sColor}">${sa}</div>
+          </div>
+        </td>
         <td class="right">Rp ${r.harga.toLocaleString('id')}</td>
-        <td class="right">Rp ${r.nilaiStok.toLocaleString('id')}</td>
-        <td style="color:var(--muted);font-size:12px">${r.ket||'—'}</td>
-        <td class="center"><div class="actions">
-          <button class="btn btn-outline btn-sm" onclick="openEdit(${r.id})">✏️</button>
-          <button class="btn btn-danger btn-sm" onclick="askDelete(${r.id},'${r.nama.replace(/'/g,"\\'")}')">🗑</button>
-        </div></td>
+        <td class="right">${nilaiRb}</td>
+        <td style="color:var(--text-2);font-size:12px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.ket||'—'}</td>
+        <td class="center">
+          <div class="actions">
+            <button class="btn btn-outline btn-sm" onclick="openEdit(${r.id})">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="askDelete(${r.id},'${r.nama.replace(/'/g,"\\'")}')">🗑</button>
+          </div>
+        </td>
       </tr>`;
     }).join('');
   }
 
-  // Cards
   const totalNilai = data.reduce((s,r) => s+r.nilaiStok, 0);
   const totalStok  = data.reduce((s,r) => s+r.stokAkhir, 0);
   const lowCount   = data.filter(r => r.stokAkhir < 20).length;
@@ -411,9 +804,8 @@ function sortBy(col) {
   render();
 }
 
-// ── Modal ─────────────────────────────────────────────────────────────────────
 function openAdd() {
-  if (!GS_URL) { toast('⚠️ Hubungkan ke Google Sheets dulu!', 'var(--yellow)'); return; }
+  if (!GS_URL) { toast('Hubungkan ke Google Sheets dulu!', 'amber'); return; }
   editId = null;
   document.getElementById('modal-title').textContent = '＋ Tambah Barang';
   const nxt = 'BRG-' + String(Math.max(...data.map(r=>r.id),0)+1).padStart(3,'0');
@@ -430,15 +822,12 @@ function openEdit(id) {
 }
 
 function setFields(r) {
-  document.getElementById('f-kode').value  = r.kode;
-  document.getElementById('f-nama').value  = r.nama;
-  document.getElementById('f-kat').value   = r.kat;
-  document.getElementById('f-sat').value   = r.sat;
-  document.getElementById('f-awal').value  = r.stokAwal;
-  document.getElementById('f-masuk').value = r.masuk;
-  document.getElementById('f-keluar').value= r.keluar;
-  document.getElementById('f-harga').value = r.harga;
-  document.getElementById('f-ket').value   = r.ket||'';
+  ['kode','nama','kat','sat'].forEach(k => document.getElementById('f-'+k).value = r[k]||'');
+  document.getElementById('f-awal').value   = r.stokAwal;
+  document.getElementById('f-masuk').value  = r.masuk;
+  document.getElementById('f-keluar').value = r.keluar;
+  document.getElementById('f-harga').value  = r.harga;
+  document.getElementById('f-ket').value    = r.ket||'';
 }
 
 function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
@@ -446,19 +835,17 @@ function closeModal() { document.getElementById('modal-bg').classList.remove('op
 async function saveItem() {
   const kode = document.getElementById('f-kode').value.trim();
   const nama  = document.getElementById('f-nama').value.trim();
-  if (!kode || !nama) { toast('⚠️ Kode dan Nama wajib diisi!', 'var(--yellow)'); return; }
-
+  if (!kode || !nama) { toast('Kode dan Nama wajib diisi!', 'amber'); return; }
   const item = {
     kode, nama,
-    kat:     document.getElementById('f-kat').value,
-    sat:     document.getElementById('f-sat').value,
-    stokAwal:parseInt(document.getElementById('f-awal').value)||0,
-    masuk:   parseInt(document.getElementById('f-masuk').value)||0,
-    keluar:  parseInt(document.getElementById('f-keluar').value)||0,
-    harga:   parseInt(document.getElementById('f-harga').value)||0,
-    ket:     document.getElementById('f-ket').value.trim(),
+    kat:      document.getElementById('f-kat').value,
+    sat:      document.getElementById('f-sat').value,
+    stokAwal: parseInt(document.getElementById('f-awal').value)||0,
+    masuk:    parseInt(document.getElementById('f-masuk').value)||0,
+    keluar:   parseInt(document.getElementById('f-keluar').value)||0,
+    harga:    parseInt(document.getElementById('f-harga').value)||0,
+    ket:      document.getElementById('f-ket').value.trim(),
   };
-
   closeModal();
   showLoading(true);
   try {
@@ -466,18 +853,13 @@ async function saveItem() {
     if (editId) item.id = editId;
     const res = await apiPost({ action, data: item });
     if (res.status === 'ok') {
-      toast(editId ? '✅ Data diperbarui!' : '✅ Barang ditambahkan!');
+      toast(editId ? 'Data diperbarui!' : 'Barang ditambahkan!', 'green');
       await loadData();
-    } else {
-      toast('❌ ' + res.message, 'var(--red)');
-    }
-  } catch(e) {
-    toast('❌ Gagal menyimpan', 'var(--red)');
-  }
+    } else { toast(res.message, 'rose'); }
+  } catch(e) { toast('Gagal menyimpan', 'rose'); }
   showLoading(false);
 }
 
-// ── Delete ────────────────────────────────────────────────────────────────────
 function askDelete(id, name) {
   delId = id;
   document.getElementById('del-name').textContent = name;
@@ -491,20 +873,15 @@ async function confirmDelete() {
   try {
     const res = await apiPost({ action: 'delete', id: delId });
     if (res.status === 'ok') {
-      toast('🗑 Barang dihapus');
+      toast('Barang dihapus', 'rose');
       await loadData();
-    } else {
-      toast('❌ ' + res.message, 'var(--red)');
-    }
-  } catch(e) {
-    toast('❌ Gagal menghapus', 'var(--red)');
-  }
+    } else { toast(res.message, 'rose'); }
+  } catch(e) { toast('Gagal menghapus', 'rose'); }
   showLoading(false);
 }
 
-// ── Export CSV ────────────────────────────────────────────────────────────────
 function exportCSV() {
-  if (!data.length) { toast('⚠️ Tidak ada data', 'var(--yellow)'); return; }
+  if (!data.length) { toast('Tidak ada data', 'amber'); return; }
   const head = ['ID','Kode','Nama','Kategori','Satuan','Stok Awal','Masuk','Keluar','Stok Akhir','Harga','Nilai Stok','Keterangan'];
   const rows = data.map(r => [r.id,r.kode,r.nama,r.kat,r.sat,r.stokAwal,r.masuk,r.keluar,r.stokAkhir,r.harga,r.nilaiStok,r.ket||''].join(','));
   const csv = [head.join(','),...rows].join('\n');
@@ -512,32 +889,46 @@ function exportCSV() {
   a.href = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csv);
   a.download = 'Tb_stok_export.csv';
   a.click();
-  toast('⬇ CSV diekspor!');
+  toast('CSV berhasil diekspor!', 'green');
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 function setConn(state) {
   const dot   = document.getElementById('conn-dot');
   const label = document.getElementById('conn-label');
-  const map = {
-    ok:          ['var(--accent)',  'Terhubung ke Sheets'],
-    connecting:  ['var(--yellow)', 'Menghubungkan...'],
-    error:       ['var(--red)',    'Gagal terhubung'],
-  };
-  dot.style.background = map[state][0];
-  label.textContent    = map[state][1];
+  const badge = document.getElementById('conn-badge');
+  if (state === 'ok') {
+    dot.className = 'conn-dot ok';
+    label.textContent = 'Terhubung ke Sheets';
+    badge.className = 'conn-badge connected';
+  } else if (state === 'connecting') {
+    dot.className = 'conn-dot';
+    dot.style.background = 'var(--amber)';
+    label.textContent = 'Menghubungkan...';
+    badge.className = 'conn-badge';
+  } else {
+    dot.className = 'conn-dot';
+    dot.style.background = 'var(--rose)';
+    label.textContent = 'Gagal terhubung';
+    badge.className = 'conn-badge';
+  }
 }
 
-function showLoading(v) {
-  document.getElementById('loading-overlay').classList.toggle('show', v);
-}
+function showLoading(v) { document.getElementById('loading-overlay').classList.toggle('show', v); }
 
+const TOAST_STYLES = {
+  green: ['rgba(16,185,129,0.15)', '#10b981', 'rgba(16,185,129,0.3)'],
+  amber: ['rgba(245,158,11,0.15)', '#f59e0b', 'rgba(245,158,11,0.3)'],
+  rose:  ['rgba(244,63,94,0.15)',  '#f43f5e', 'rgba(244,63,94,0.3)'],
+  blue:  ['rgba(59,130,246,0.15)', '#60a5fa', 'rgba(59,130,246,0.3)'],
+};
 let toastT;
-function toast(msg, bg='var(--accent)') {
+function toast(msg, color='blue') {
   const el = document.getElementById('toast');
+  const [bg, text, border] = TOAST_STYLES[color] || TOAST_STYLES.blue;
   el.textContent = msg;
   el.style.background = bg;
-  el.style.color = bg === 'var(--accent)' ? '#0d1117' : '#fff';
+  el.style.color = text;
+  el.style.borderColor = border;
   el.classList.add('show');
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), 2800);
