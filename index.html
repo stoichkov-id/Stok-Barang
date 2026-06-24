@@ -63,10 +63,19 @@ header {
   backdrop-filter: blur(12px);
 }
 
+@media (max-width: 600px) {
+  header { padding: 0 14px; height: auto; min-height: 52px; flex-wrap: wrap; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+}
+
 .logo {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+/* Hide tagline SVG text on mobile to save space */
+@media (max-width: 480px) {
+  .logo svg { width: 90px; height: 28px; }
 }
 
 .logo-mark {
@@ -87,7 +96,16 @@ header {
 .logo-name { font-size:15px; font-weight:700; letter-spacing: -.3px; color: var(--text); }
 .logo-desc { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:.4px; }
 
-.header-right { display:flex; align-items:center; gap:12px; }
+.header-right { display:flex; align-items:center; gap:8px; flex-wrap: wrap; }
+
+/* Hide connection chip label on mobile, keep dot only */
+@media (max-width: 600px) {
+  .conn-chip span { display: none; }
+  .conn-chip { padding: 6px 8px; }
+  .role-badge span { display: none; }
+  .role-badge { padding: 5px 7px; }
+  .btn-logout-text { display: none; }
+}
 
 .conn-chip {
   display: flex;
@@ -114,16 +132,23 @@ header {
 
 /* ── CONFIG BANNER ───────────────────────────────────────────────── */
 #config-banner {
-  margin: 20px 28px;
+  margin: 16px 28px;
   background: linear-gradient(135deg, rgba(240,170,64,.06), rgba(240,170,64,.02));
   border: 1px solid rgba(240,170,64,.3);
   border-radius: var(--radius-lg);
-  padding: 18px 22px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 #config-banner.hidden { display: none; }
+
+@media (max-width: 600px) {
+  #config-banner { margin: 12px 14px; flex-direction: column; align-items: stretch; gap: 10px; }
+  #config-banner .banner-body { text-align: center; }
+  #config-banner .banner-icon { text-align: center; }
+}
 
 .banner-icon { font-size:22px; flex-shrink:0; }
 .banner-body { flex:1; }
@@ -132,6 +157,7 @@ header {
 
 #url-input {
   flex: 2;
+  min-width: 0;
   background: var(--bg);
   border: 1px solid var(--border2);
   border-radius: var(--radius);
@@ -144,8 +170,17 @@ header {
 }
 #url-input:focus { border-color: var(--teal); }
 
+@media (max-width: 600px) {
+  #url-input { flex: none; width: 100%; }
+  #config-banner .btn { width: 100%; justify-content: center; }
+}
+
 /* ── CONTAINER ───────────────────────────────────────────────────── */
 .container { padding: 24px 28px; max-width: 1440px; margin: 0 auto; }
+
+@media (max-width: 600px) {
+  .container { padding: 14px; }
+}
 
 /* ── STATS GRID ──────────────────────────────────────────────────── */
 .stats-grid {
@@ -156,7 +191,7 @@ header {
 }
 
 @media (max-width:900px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
-@media (max-width:480px) { .stats-grid { grid-template-columns: 1fr; } }
+@media (max-width:480px) { .stats-grid { grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 14px; } }
 
 .stat-card {
   background: var(--surface);
@@ -168,6 +203,10 @@ header {
   transition: border-color .2s, transform .2s;
 }
 .stat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+
+@media (max-width: 480px) {
+  .stat-card { padding: 14px 12px; border-radius: var(--radius); }
+}
 
 .stat-accent {
   position: absolute;
@@ -194,6 +233,12 @@ header {
 
 .stat-label { font-size:11px; font-weight:500; color:var(--text-dim); text-transform:uppercase; letter-spacing:.8px; margin-bottom:10px; }
 .stat-value { font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:600; line-height:1; margin-bottom:6px; }
+
+@media (max-width: 480px) {
+  .stat-label { font-size:9px; letter-spacing:.4px; margin-bottom:6px; }
+  .stat-value { font-size:18px; }
+  .stat-sub { font-size:10px; }
+}
 .stat-teal  .stat-value { color:var(--teal); }
 .stat-blue  .stat-value { color:var(--blue); }
 .stat-amber .stat-value { color:var(--amber); }
@@ -209,6 +254,13 @@ header {
   align-items: center;
 }
 
+@media (max-width: 600px) {
+  .toolbar { gap: 8px; margin-bottom: 12px; }
+  .toolbar .search-wrap { flex: 1 1 100%; order: -1; }
+  .toolbar select.filter { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  .toolbar .btn { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .toolbar .btn-primary { flex: 1 1 100%; }
+}
 .search-wrap { flex:1; min-width:220px; position:relative; }
 .search-wrap input {
   width: 100%;
@@ -309,6 +361,17 @@ select.filter option { background: var(--surface2); }
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .table-scroll { border-radius: 0; }
+  table { min-width: 700px; }
+  .table-wrap { overflow: hidden; }
 }
 
 .table-header-bar {
@@ -458,6 +521,12 @@ td.center { text-align:center; }
 .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .form-group { display:flex; flex-direction:column; gap:7px; }
 .form-group.full { grid-column:1/-1; }
+
+@media (max-width: 480px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-group.full { grid-column: 1; }
+  .modal { padding: 20px 16px; }
+}
 
 label { font-size:11px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:.7px; }
 
@@ -760,6 +829,10 @@ select option { background:var(--surface2); }
 }
 #viewer-banner.hidden { display: none; }
 #viewer-banner strong { color: var(--blue); }
+
+@media (max-width: 600px) {
+  #viewer-banner { margin: 10px 14px 0; font-size: 11px; }
+}
 </style>
 </head>
 <body>
@@ -860,7 +933,7 @@ select option { background:var(--surface2); }
     </button>
     <button class="btn btn-ghost btn-sm" onclick="doLogout()" title="Keluar">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-      Keluar
+      <span class="btn-logout-text">Keluar</span>
     </button>
   </div>
 </header>
@@ -948,6 +1021,7 @@ select option { background:var(--surface2); }
       <span class="table-title">Daftar Inventori</span>
       <span class="table-count" id="row-count">0 item</span>
     </div>
+    <div class="table-scroll">
     <table>
       <thead>
         <tr>
@@ -967,6 +1041,7 @@ select option { background:var(--surface2); }
       </thead>
       <tbody id="tbody"></tbody>
     </table>
+    </div>
     <div class="empty" id="empty" style="display:none">
       <div class="empty-icon">📦</div>
       <div class="empty-title">Belum ada data</div>
